@@ -191,7 +191,7 @@ namespace WiFiAutoSelect
 
             Panel top = new Panel();
             top.Dock = DockStyle.Top;
-            top.Height = 78;
+            top.Height = 104;
 
             Label l1 = new Label(); l1.Text = "SSID:"; l1.Location = new Point(12, 12); l1.AutoSize = true;
             cboSsid = new ComboBox();
@@ -222,10 +222,10 @@ namespace WiFiAutoSelect
             chkLockBest.Text = "测完锁定最佳 AP"; chkLockBest.Location = new Point(840, 42); chkLockBest.AutoSize = true;
 
             Label lblWarn = new Label();
-            lblWarn.Text = "⚠ 测速会消耗流量（校园网按流量计费请注意）";
+            lblWarn.Text = "⚠ 测速会消耗流量：按流量计费或有限额的网络（校园网/企业网/手机热点等）请先确认，再把测速时长调小";
             lblWarn.ForeColor = Color.FromArgb(180, 90, 0);
             lblWarn.AutoSize = true;
-            lblWarn.Location = new Point(1010, 43);
+            lblWarn.Location = new Point(12, 72);
 
             top.Controls.AddRange(new Control[] { l1, cboSsid, btnScan, btnTest, btnStop, btnLock,
                 l2, numSec, l3, numPing, l4, txtUrl, chkLockBest, lblWarn });
@@ -738,7 +738,7 @@ namespace WiFiAutoSelect
             }
             if (MessageBox.Show(
                     "测速会实际下载数据（每台 AP 按设定秒数，多台累计可能消耗几十到几百 MB，网速越快消耗越多）。\n\n" +
-                    "校园网按流量计费的请先确认资费，确定继续？",
+                    "按流量计费或有限额的网络（校园网、企业网、手机热点等）请先确认资费/额度，确定继续？",
                     "流量提醒", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 return;
             foreach (Ap a in list)

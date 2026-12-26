@@ -291,7 +291,6 @@ namespace WiFiAutoSelect
         NumericUpDown numSec, numPing;
         TextBox txtUrl;
         TextBox txtUpUrl;
-        CheckBox chkLockBest;
         CheckBox chkMBps;
         RadioButton rbFull, rbQuick;
         DataGridView dgv;
@@ -315,6 +314,9 @@ namespace WiFiAutoSelect
         string curBssid = "";
         NotifyIcon tray;
         bool exiting = false;
+        Ap lockedAp = null;      // 当前已锁定的 AP（手动连接或自动选出的最佳）
+        bool singleTest = false; // 当前这轮是否为单行「测试」
+        Ap singleAp = null;
 
         public MainForm()
         {
@@ -399,8 +401,6 @@ namespace WiFiAutoSelect
             txtUrl = new TextBox();
             txtUrl.Location = new Point(394, 42); txtUrl.Width = 430;
             txtUrl.Text = "https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ls-lR.gz";
-            chkLockBest = new CheckBox();
-            chkLockBest.Text = "测完锁定最佳 AP"; chkLockBest.Location = new Point(840, 42); chkLockBest.AutoSize = true;
 
             Label l5 = new Label(); l5.Text = "上传 URL:"; l5.Location = new Point(12, 76); l5.AutoSize = true;
             txtUpUrl = new TextBox();
@@ -421,7 +421,7 @@ namespace WiFiAutoSelect
             lblWarn.Location = new Point(12, 122);
 
             top.Controls.AddRange(new Control[] { l1, cboSsid, btnScan, btnTest, btnStop, btnLock, chkMBps,
-                l2, numSec, l3, numPing, l4, txtUrl, chkLockBest, l5, txtUpUrl, rbFull, rbQuick, lblWarn });
+                l2, numSec, l3, numPing, l4, txtUrl, l5, txtUpUrl, rbFull, rbQuick, lblWarn });
 
             dgv = new DataGridView();
             dgv.Dock = DockStyle.Fill;
@@ -1203,6 +1203,8 @@ namespace WiFiAutoSelect
                 MessageBox.Show("请先扫描并选择一个 SSID");
                 return;
             }
+            singleTest = false;
+            singleAp = null;
             if (rbQuick.Checked)
             {
                 QuickSelect(list);
@@ -1339,6 +1341,7 @@ namespace WiFiAutoSelect
         {
             testing = false;
             string ssid = GetSelectedSsid();
+            bool stopped = cancel;
 
             RecalcScores();
             btnTest.Enabled = true;
@@ -1347,6 +1350,24 @@ namespace WiFiAutoSelect
             prog.Value = 0;
 
             bool locked = false;
+
+            if (stopped)
+            {
+                SetStatus("已停止");
+                Log("测试已停止");
+            }
+            else if (singleTest)
+            {
+                // 单行「测试」：只测这一台，不参与“选最佳 AP”，也不弹窗询问连接
+                Ap a = singleAp;
+                if (a != null && a.Connected) ShowSingleResult(a);
+                else if (a != null) SetStatus("测试完成：" + a.Bssid + "  无法连接");
+                // 如果之前已经锁定了某台 AP，测完后恢复锁定；否则还原网卡设置
+                if (lockedAp != null) { KeepSettingsForBest(lockedAp.SSID); LockBest(lockedAp); locked = true; }
+            }
+            else
+            {
+                // 「自动测速并选最佳 AP」：直接连接并锁定评分最高的 AP，不再弹窗
             List<Ap> done = aps.Where(a => a.SSID == ssid && a.Score >= 0).OrderByDescending(a => a.Score).ToList();
             if (done.Count > 0)
             {
@@ -1354,32 +1375,17 @@ namespace WiFiAutoSelect
                 ShowBest(best);
                 Log(string.Format("最佳 AP: {0}  评分 {1:0.0}  下载 {2:0.0} Mbps  上传 {3:0.0} Mbps  延迟 {4:0.0} ms",
                     best.Bssid, best.Score, best.DownMbps, best.UpMbps, best.PingAvg));
-                bool lockNow = chkLockBest.Checked;
-                if (!lockNow)
-                {
-                    DialogResult dr = MessageBox.Show(this,
-                        "已选出最佳 AP：\n\n    " + best.Bssid +
-                        "\n    评分 " + best.Score.ToString("0.0") +
-                        "\n    下载 " + best.DownMbps.ToString("0.0") + " Mbps，上传 " + best.UpMbps.ToString("0.0") +
-                        " Mbps，延迟 " + best.PingAvg.ToString("0.0") + " ms" +
-                        "\n\n是否立即连接这个 AP？",
-                        "已选出最佳 AP", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                    if (dr == DialogResult.Yes) lockNow = true;
-                }
-                if (lockNow)
-                {
-                    KeepSettingsForBest(best.SSID);
-                    LockBest(best);
-                    locked = true;
-                }
+                KeepSettingsForBest(best.SSID);
+                LockBest(best);
+                locked = true;
             }
             else
             {
                 SetStatus("测试完成：没有可用的 AP");
             }
+            }
             if (!locked)
             {
-                // 没锁定任何 AP：立刻恢复网卡/配置文件设置
                 RestoreProfileMode();
                 RestoreRoam();
             }
@@ -1387,6 +1393,19 @@ namespace WiFiAutoSelect
             {
                 Log("已保持防漫游设置（connectionmode=manual + 漫游积极性最低）以稳定所选 AP，程序退出时自动恢复");
             }
+        }
+
+        // 单行测试完成：只显示这一台的结果
+        void ShowSingleResult(Ap a)
+        {
+            lblStatus.ForeColor = Color.FromArgb(0, 120, 0);
+            lblStatus.Font = new Font(lblStatus.Font, FontStyle.Bold);
+            string extra = "";
+            if (a.DownMbps >= 0 || a.UpMbps >= 0)
+                extra += string.Format("   下载 {0:0.0} / 上传 {1:0.0} Mbps", a.DownMbps, a.UpMbps);
+            if (a.PingAvg >= 0)
+                extra += string.Format("   延迟 {0:0.0} ms", a.PingAvg);
+            lblStatus.Text = "测试完成：" + a.Bssid + "   评分 " + a.Score.ToString("0.0") + extra;
         }
 
         void ShowBest(Ap best)
@@ -1406,6 +1425,7 @@ namespace WiFiAutoSelect
 
         void LockBest(Ap best)
         {
+            lockedAp = best;
             KillProc(lockProc);
             lockProc = StartConnect(best.SSID, best.Bssid);
             Log("已锁定到最佳 AP: " + best.Bssid);
@@ -1457,19 +1477,9 @@ namespace WiFiAutoSelect
                 best.Bssid, best.Score, best.Rssi,
                 best.Stations >= 0 ? best.Stations.ToString() : "?",
                 best.UtilPct >= 0 ? best.UtilPct.ToString() : "?"));
-            bool lockNow = chkLockBest.Checked;
-            if (!lockNow)
-            {
-                DialogResult dr = MessageBox.Show(this,
-                    "快速评估已选出最佳 AP（按 信号 + 信标负载 估算，未实测速度）：\n\n    " + best.Bssid +
-                    "\n    评分 " + best.Score.ToString("0.0") +
-                    "\n    信号 " + best.Rssi + " dBm，终端 " + (best.Stations >= 0 ? best.Stations.ToString() : "?") +
-                    "，信道利用率 " + (best.UtilPct >= 0 ? best.UtilPct + "%" : "?") +
-                    "\n\n是否立即连接这个 AP？",
-                    "最佳 AP（快速评估）", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                if (dr == DialogResult.Yes) lockNow = true;
-            }
-            if (lockNow) { KeepSettingsForBest(best.SSID); LockBest(best); }
+            // 「自动测速并选最佳 AP」：直接连接并锁定评分最高的 AP，不再弹窗
+            KeepSettingsForBest(best.SSID);
+            LockBest(best);
         }
 
         // 单台测试：只测选中的这一台 AP
@@ -1485,6 +1495,8 @@ namespace WiFiAutoSelect
             ap.DownMbps = -1; ap.UpMbps = -1; ap.Score = -1;
             testing = true;
             cancel = false;
+            singleTest = true;
+            singleAp = ap;
             btnTest.Enabled = false;
             btnScan.Enabled = false;
             btnLock.Enabled = false;
@@ -1508,6 +1520,7 @@ namespace WiFiAutoSelect
             KillProc(connectProc);
             KillProc(lockProc);
             lockProc = null;
+            lockedAp = null;
             RestoreProfileMode();
             RestoreRoam();
             Log("已停止");

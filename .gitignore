@@ -1,0 +1,17 @@
+# build outputs
+dist/
+bin/
+obj/
+*.pdb
+*.user
+.vs/
+
+# tools / downloaded installers
+tools/*.exe
+tools/*.msi
+tools/*.zip
+
+# temp
+*.tmp
+*.log
+*.bak

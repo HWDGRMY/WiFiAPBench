@@ -1,0 +1,38 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build app
+        shell: cmd
+        run: build\build.cmd
+
+      - name: Build installer
+        shell: cmd
+        run: build\build-installer.cmd
+
+      - name: Show outputs
+        shell: pwsh
+        run: Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiAutoSelect
+          path: dist/*
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/WiFiAutoSelect-Setup-*.exe

@@ -221,8 +221,14 @@ namespace WiFiAutoSelect
             chkLockBest = new CheckBox();
             chkLockBest.Text = "测完锁定最佳 AP"; chkLockBest.Location = new Point(840, 42); chkLockBest.AutoSize = true;
 
+            Label lblWarn = new Label();
+            lblWarn.Text = "⚠ 测速会消耗流量（校园网按流量计费请注意）";
+            lblWarn.ForeColor = Color.FromArgb(180, 90, 0);
+            lblWarn.AutoSize = true;
+            lblWarn.Location = new Point(1010, 43);
+
             top.Controls.AddRange(new Control[] { l1, cboSsid, btnScan, btnTest, btnStop, btnLock,
-                l2, numSec, l3, numPing, l4, txtUrl, chkLockBest });
+                l2, numSec, l3, numPing, l4, txtUrl, chkLockBest, lblWarn });
 
             dgv = new DataGridView();
             dgv.Dock = DockStyle.Fill;
@@ -730,6 +736,11 @@ namespace WiFiAutoSelect
                 MessageBox.Show("请先扫描并选择一个 SSID");
                 return;
             }
+            if (MessageBox.Show(
+                    "测速会实际下载数据（每台 AP 按设定秒数，多台累计可能消耗几十到几百 MB，网速越快消耗越多）。\n\n" +
+                    "校园网按流量计费的请先确认资费，确定继续？",
+                    "流量提醒", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
             foreach (Ap a in list)
             {
                 a.Tested = false; a.Connected = false; a.Status = "未测试";

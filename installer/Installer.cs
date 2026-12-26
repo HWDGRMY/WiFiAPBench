@@ -262,8 +262,7 @@ namespace WiFiAutoSelectInstaller
                     try { Process.Start(new ProcessStartInfo(appExe) { WorkingDirectory = dir, UseShellExecute = true }); }
                     catch { }
                 }
-                MessageBox.Show(this, "安装完成！\n\n快捷键：" + (chkDesktop.Checked ? "已创建桌面快捷方式" : "未创建桌面快捷方式"),
-                    "WiFiAutoSelect", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                // 安装完直接关闭安装器（主程序自己会弹出来）
                 this.Close();
             }
             catch (Exception ex)

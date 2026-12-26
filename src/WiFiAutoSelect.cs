@@ -1317,23 +1317,16 @@ namespace WiFiAutoSelect
             }
         }
 
-        // 每完成一台就重算一次评分（所有已测 AP 的相对分，立即显示）
+        // 每完成一台就重算评分（绝对评分，固定标准，可跨时间/跨 AP 对比）
         void RecalcScores()
         {
             if (this.InvokeRequired) { try { this.BeginInvoke(new Action(RecalcScores)); } catch { } return; }
             string ssid = GetSelectedSsid();
-            double maxDown = 0, maxUp = 0;
             foreach (Ap a in aps)
             {
                 if (a.SSID != ssid || !a.Connected) continue;
-                if (a.DownMbps > maxDown) maxDown = a.DownMbps;
-                if (a.UpMbps > maxUp) maxUp = a.UpMbps;
-            }
-            foreach (Ap a in aps)
-            {
-                if (a.SSID != ssid || !a.Connected) continue;
-                double sDown = (maxDown > 0 && a.DownMbps > 0) ? (a.DownMbps / maxDown) * 30.0 : 0;
-                double sUp = (maxUp > 0 && a.UpMbps > 0) ? (a.UpMbps / maxUp) * 25.0 : 0;
+                double sDown = a.DownMbps > 0 ? Math.Min(1.0, a.DownMbps / 100.0) * 30.0 : 0;
+                double sUp = a.UpMbps > 0 ? Math.Min(1.0, a.UpMbps / 50.0) * 25.0 : 0;
                 double sLat = a.PingAvg > 0 ? 20.0 / (1.0 + a.PingAvg / 15.0) : 0;
                 double sLoss = a.PingLoss >= 0 ? 10.0 * (100.0 - a.PingLoss) / 100.0 : 0;
                 double sSig = 15.0 * a.Quality / 100.0;

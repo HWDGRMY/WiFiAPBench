@@ -701,7 +701,7 @@ namespace WiFiAutoSelect
                 req.Timeout = 15000;
                 req.ReadWriteTimeout = 8000;
                 req.AllowAutoRedirect = true;
-                req.UserAgent = "Mozilla/5.0";
+                req.UserAgent = "WiFiAutoSelect/1.0";
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 using (Stream s = resp.GetResponseStream())
                 {
@@ -780,7 +780,17 @@ namespace WiFiAutoSelect
                     Log("=== 测试 " + ap.Bssid + "  RSSI " + ap.Rssi + " dBm  " + ap.Band);
                     Process conn = StartConnect(ap.SSID, ap.Bssid);
                     connectProc = conn;
-                    bool ok = WaitConnected(ap.Bssid, 12000);
+                    bool ok = WaitConnected(ap.Bssid, 9000);
+                    if (!ok && !cancel)
+                    {
+                        // 被 AutoConfig 弹回时再试一次
+                        KillProc(conn);
+                        connectProc = null;
+                        Thread.Sleep(600);
+                        conn = StartConnect(ap.SSID, ap.Bssid);
+                        connectProc = conn;
+                        ok = WaitConnected(ap.Bssid, 9000);
+                    }
                     if (!ok)
                     {
                         KillProc(conn);

@@ -1375,11 +1375,18 @@ namespace WiFiAutoSelect
                 ShowBest(best);
                 Log(string.Format("最佳 AP: {0}  评分 {1:0.0}  下载 {2:0.0} Mbps  上传 {3:0.0} Mbps  延迟 {4:0.0} ms",
                     best.Bssid, best.Score, best.DownMbps, best.UpMbps, best.PingAvg));
-                KeepSettingsForBest(best.SSID);
-                LockBest(best);
-                locked = true;
-            }
-            else
+                    KeepSettingsForBest(best.SSID);
+                    LockBest(best);
+                    locked = true;
+                    MessageBox.Show(this,
+                        "已连接最佳 AP：\n\n    " + best.Bssid +
+                        "\n    评分 " + best.Score.ToString("0.0") +
+                        "\n    下载 " + best.DownMbps.ToString("0.0") + " Mbps，上传 " + best.UpMbps.ToString("0.0") + " Mbps" +
+                        "\n    延迟 " + best.PingAvg.ToString("0.0") + " ms" +
+                        "\n\n已锁定该 AP，程序退出时会恢复网卡设置。",
+                        "自动测速完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else
             {
                 SetStatus("测试完成：没有可用的 AP");
             }
@@ -1480,6 +1487,13 @@ namespace WiFiAutoSelect
             // 「自动测速并选最佳 AP」：直接连接并锁定评分最高的 AP，不再弹窗
             KeepSettingsForBest(best.SSID);
             LockBest(best);
+            MessageBox.Show(this,
+                "已连接最佳 AP（快速评估）：\n\n    " + best.Bssid +
+                "\n    评分 " + best.Score.ToString("0.0") +
+                "\n    信号 " + best.Rssi + " dBm，终端 " + (best.Stations >= 0 ? best.Stations.ToString() : "?") +
+                "，信道利用率 " + (best.UtilPct >= 0 ? best.UtilPct + "%" : "?") +
+                "\n\n已锁定该 AP，程序退出时会恢复网卡设置。",
+                "快速评估完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         // 单台测试：只测选中的这一台 AP

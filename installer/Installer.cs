@@ -175,6 +175,17 @@ namespace WiFiAutoSelectInstaller
 
             this.Controls.AddRange(new Control[] { lblTitle, lblVer, lblDir, txtDir, btnBrowse,
                 chkDesktop, chkRun, lblStatus, btnInstall, btnCancel });
+
+            // 高 DPI 缩放（与主程序一致）：150%/200% 缩放下控件和文字不被裁
+            this.AutoScaleMode = AutoScaleMode.None;
+            try
+            {
+                float sf = 1f;
+                using (Graphics g = this.CreateGraphics()) { sf = g.DpiX / 96f; }
+                if (sf > 1.01f) this.Scale(new SizeF(sf, sf));
+            }
+            catch { }
+
             this.AcceptButton = btnInstall;
             this.CancelButton = btnCancel;
         }

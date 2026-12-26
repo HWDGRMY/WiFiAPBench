@@ -911,7 +911,12 @@ namespace WiFiAutoSelect
                 }
                 if (list == null) list = new List<Ap>();
 
-                List<string> names = list.Select(a => a.SSID).Where(s => s != "").Distinct().OrderBy(s => s).ToList();
+                List<string> names = list.Where(a => a.SSID != "")
+                    .GroupBy(a => a.SSID)
+                    .OrderByDescending(g => g.Count())
+                    .ThenBy(g => g.Key)
+                    .Select(g => g.Key)
+                    .ToList();
 
                 this.BeginInvoke(new Action(delegate
                 {
@@ -1296,7 +1301,8 @@ namespace WiFiAutoSelect
 
                     KillProc(conn);
                     connectProc = null;
-                    BeginInvoke(new Action(delegate { RefreshGrid(); prog.Value = Math.Min(idx, prog.Maximum); }));
+                    // 每完成一台立即重算评分并刷新（不等全部测完）
+                    BeginInvoke(new Action(delegate { RecalcScores(); prog.Value = Math.Min(idx, prog.Maximum); }));
                 }
             }
             catch (Exception ex)
@@ -1311,11 +1317,11 @@ namespace WiFiAutoSelect
             }
         }
 
-        void FinishTest()
+        // 每完成一台就重算一次评分（所有已测 AP 的相对分，立即显示）
+        void RecalcScores()
         {
-            testing = false;
+            if (this.InvokeRequired) { try { this.BeginInvoke(new Action(RecalcScores)); } catch { } return; }
             string ssid = GetSelectedSsid();
-
             double maxDown = 0, maxUp = 0;
             foreach (Ap a in aps)
             {
@@ -1333,8 +1339,15 @@ namespace WiFiAutoSelect
                 double sSig = 15.0 * a.Quality / 100.0;
                 a.Score = Math.Round(sDown + sUp + sLat + sLoss + sSig, 1);
             }
-
             RefreshGrid();
+        }
+
+        void FinishTest()
+        {
+            testing = false;
+            string ssid = GetSelectedSsid();
+
+            RecalcScores();
             btnTest.Enabled = true;
             btnScan.Enabled = true;
             btnLock.Enabled = true;

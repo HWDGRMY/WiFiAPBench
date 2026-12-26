@@ -1,115 +1,129 @@
-# WiFiAutoSelect — WiFi AP 自动测速选优
+# WiFiAutoSelect
 
-> Windows 校园网/多 AP 环境下，自动扫描同一 SSID 的所有接入点（BSSID），逐个连接、ping 网关、下载测速，综合评分选出"当下最好"的 AP 并可选锁定它。
+WiFiAutoSelect 是一个 Windows 桌面工具：在多个接入点共用同一 SSID 的无线网络里（校园网、企业网等），自动扫描该 SSID 下的全部 AP，逐个测量或估算它们的实际表现，按统一标准打分，选出当前最合适的一台并可将其锁定。
 
-> ⚠️ **流量提醒**：测速会实际下载数据——默认每台 AP 测 5 秒，多台 AP 合计可能消耗几十到几百 MB（网速越快消耗越多）。**按流量计费或有限额的网络（校园网、企业网、手机热点等）请先确认资费/额度再跑，或把"测速时长"调小、只测 2–3 台。**
+Windows 默认只按信号强度选 AP。同一 SSID 下各台 AP 的负载、干扰并不相同，信号最强的一台未必最快；本工具把"选哪台 AP"这件事变成一次可量化、可对比的实测。
 
 ![screenshot](docs/screenshot.png)
 
-## 为什么做这个
-
-Windows 选 AP 基本只看**信号强度（RSSI）**，不管那台 AP 上挂了多少人、信道多挤。校园网同一 SSID 下有几十个 AP，你连着的最强 AP 可能很卡，而旁边一台信号弱一点反而更快。
-
-这个工具做的事很简单——**实测一遍再选**：
-
-```
-对每个 BSSID:  锁定连接 → 等确认连上 → ping 网关 → 下载测速 → 换下一个
-测完:          按 下载/上传速度 / 延迟 / 丢包 / 信号 综合打分排序（绝对评分）→ 高亮最佳 → 可一键锁定
-```
-
 ## 功能
 
-- 扫描指定 SSID 下所有 BSSID，显示信号、质量、频段、信道、WiFi 代际（Wi-Fi 4/5/6/7）、**终端数 / 信道利用率（来自信标 BSS Load）**
-- 目的：**找出当下最好的 AP**（测速只是手段），最后按评分给出推荐并可选锁定
-- **两种方案可选**：
-  - **完整测速**：逐台连接，实测延迟（平均/最大/抖动）、丢包、**下载速度**、**上传速度**
-  - **快速评估**：不连接，只看信号质量 + 信标里的 BSS Load（拥挤度）估算——几秒出结果，不消耗流量
-- **手动选择 AP**：每行最右有「连接」按钮，点它即可连接；已连接的那行按钮显示「已连接」并禁用（防误触；点选行/双击行不会连接）
-- **单台测试**：每行还有一个「测试」按钮，单独测这一台 AP（连接 → ping → 下载/上传 → 评分）
-- 综合评分排序，最佳 AP 标绿
-- 一键锁定最佳 AP（BSSID 模式，被漫游走时自动拉回）
-- 锁定某个 AP 后保持 `connectionmode=manual` + 网卡「漫游积极性」最低，**直到程序退出时自动恢复**；没锁定时测完/停止即恢复
-- 高 DPI 适配（150%/200% 缩放）
-- **后台运行**：点 × 时弹窗——「后台运行（最小化到托盘，保持 AP 锁定）/ 退出 / 取消」；托盘图标双击可再打开、右键可退出（退出时会恢复网卡默认设置，且是异步执行不卡窗口）
+- 扫描所选 SSID 下的全部 BSSID，显示信号（dBm / 质量%）、频段、信道、Wi-Fi 代际，以及信标 BSS Load 中的终端数与信道利用率
+- 两种评估方式，可任选其一：
+  - **完整测速**：逐台锁定连接到每个 BSSID，实测网关延迟（平均 / 最大 / 抖动 / 丢包）、HTTP 下载、HTTP 上传
+  - **快速评估**：不连接，用信号质量与信标 BSS Load 估算拥挤度，数秒内给出结果
+- 每台测完即出分；评分采用固定标准（绝对评分），单台有效，也可跨时间、跨 AP 对比
+- 按分数排序，高亮最佳 AP；测完弹窗询问是否连接
+- 每行有「连接」与「测试」两个按钮；正在使用的 AP 显示「已连接」并禁用连接按钮，避免误触
+- 一键锁定最佳 AP（BSSID 模式；被系统漫游走时自动拉回），锁定期间保持关闭系统自动漫游所需的设置，程序退出时恢复
+- 关闭窗口时可选择继续在后台运行（系统托盘，保持当前 AP 锁定）；托盘右键可彻底退出
+- 速度列可在 Mbps 与 MB/s 之间切换显示
+- 适配高 DPI（150% / 200% 缩放）
+- 单文件程序，附安装包（桌面快捷方式、开始菜单项、卸载入口）
 
-## 安装 & 使用
+## 快评与完测的差别
 
-1. 到 [Releases](../../releases) 下载 `WiFiAutoSelect-Setup-x.y.z.exe`
-2. 运行安装包（会弹 UAC，因为要装到 Program Files 并创建快捷方式）
-3. 桌面快捷方式「WiFi AP 自动测速选优」→ 双击运行（程序本身也要求管理员权限）
-4. 选 SSID（自动选 AP 最多的那个）→ 选方案后点「自动测速并选最佳 AP」
-5. 测完看评分，弹窗问是否连接最佳 AP；也可点「锁定最佳」或某一行最右的「连接」按钮
+| | 完整测速 | 快速评估 |
+|---|---|---|
+| 是否连接 AP | 逐台连接 | 不连接 |
+| 数据来源 | 实测 ping、下载、上传 | 信标 RSSI + BSS Load（终端数、信道利用率） |
+| 耗时 | 每台约 15–20 秒 | 扫描后即可得出 |
+| 流量 | 会消耗（可设测速时长） | 不消耗 |
+| 适用 | 需要精确结果时 | 快速初筛，或信号过弱无法稳定关联的 AP |
 
-**两种方案（单选）**
-- **完整测速**：逐台连接，实测 ping + 下载 + 上传，最准但每台 ~15–20 秒
-- **快速评估**：不连接，用扫描到的 BSS Load（终端数、信道利用率）+ 信号质量估算，几秒出结果、不耗流量；没有 BSS Load 的 AP 按 50% 拥挤度估
+## 评分
+
+评分满分 100，各项按固定阈值折算：
+
+| 项 | 权重 | 标准 |
+|---|---|---|
+| 下载速度 | 30 | `min(1, Mbps / 100) × 30`，100 Mbps 得满分 |
+| 上传速度 | 25 | `min(1, Mbps / 50) × 25`，50 Mbps 得满分 |
+| 延迟 | 20 | `20 / (1 + 平均延迟ms / 15)` |
+| 丢包 | 10 | `10 × (100 − 丢包%) / 100` |
+| 信号质量 | 15 | `15 × 质量% / 100` |
+
+快速评估的分数为 `信号质量 × (1 − 信道利用率)`，未广播 BSS Load 的 AP 按 50% 利用率估算。
+
+## 使用
+
+1. 在 Releases 页面下载 `WiFiAutoSelect-Setup-1.0.0.exe` 并运行（需要管理员权限，用于安装到 Program Files 与创建快捷方式）
+2. 从桌面快捷方式启动，程序同样以管理员权限运行（扫描与 WLAN 查询需要提权）
+3. 选择 SSID（默认选中 AP 数量最多的那个），选择评估方式，点「自动测速并选最佳 AP」
+4. 测完后按弹窗提示连接最佳 AP；也可随时点击某行的「连接」单独连接，或「测试」单独测试
 
 界面参数：
-- **测速时长(秒)**：每台 AP 的下载/上传测速时间，默认 5
-- **Ping 次数**：对网关发 ping 的次数，默认 10
-- **测速 URL**：下载测速地址，默认清华镜像的 `ls-lR.gz`（镜像站会拒绝非浏览器 UA，程序用 `WiFiAutoSelect/1.0` 请求）
-- **上传 URL**：上传测速地址（chunked POST），默认 `https://speed.cloudflare.com/__up`；如果是 LibreSpeed 测速站（如学校自己的 speedtest），下载端点是 `/backend/garbage.php?ckSize=xx`、上传端点是 `/backend/empty.php`
-- **测完锁定最佳 AP**：跳过“是否连接”的弹窗，直接锁定评分第一的 AP
-- **速度用 MB/s 显示**：勾选后下载/上传列的单位由 Mbps 换成 MB/s（÷8，表头同步变），仅影响显示
 
-### 评分规则
+| 参数 | 说明 |
+|---|---|
+| 测速时长(秒) | 每台 AP 的下载、上传测速时长，默认 5 |
+| Ping 次数 | 对网关发送 ping 的次数，默认 10 |
+| 测速 URL | 下载测速地址，默认清华镜像 `ls-lR.gz` |
+| 上传 URL | 上传测速地址（chunked POST），默认 `https://speed.cloudflare.com/__up`；使用 LibreSpeed 测速站时，下载端点为 `/backend/garbage.php?ckSize=xx`，上传端点为 `/backend/empty.php` |
+| 测完锁定最佳 AP | 测完直接锁定最佳 AP，不再弹窗询问 |
+| 速度用 MB/s 显示 | 下载、上传列改用 MB/s（÷8），仅影响显示 |
 
-| 项 | 权重 | 绝对标准 |
-|---|---|---|
-| 下载速度 | 30% | `min(1, Mbps / 100) × 30`，100 Mbps 拿满 |
-| 上传速度 | 25% | `min(1, Mbps / 50) × 25`，50 Mbps 拿满 |
-| 延迟 | 20% | `20 / (1 + 平均延迟ms / 15)` |
-| 丢包 | 10% | `10 × (100 − 丢包%) / 100` |
-| 信号质量 | 15% | `15 × 质量% / 100` |
+## 说明
 
-绝对评分（固定标准）——不随本轮其他 AP 变化，单台也能量化，可跨时间/跨 AP 对比。
-
-## 注意事项 / 已知限制
-
-- **需要管理员权限**：`WlanScan` 和 WLAN 查询要求提权（UAC）；没有管理员权限时扫描会是 0 个。
-- 测试过程会**反复断网重连**，每台约 15~20 秒，测试期间不要做重要的事。**测试期间网络反复断开重连属正常现象**（每次切换 AP 都会重连，程序界面会提示）。
-- 结果只代表**测试那一刻**；AP 负载随时变，建议固定位置重复跑。
-- Windows 的 WLAN AutoConfig 即使在 BSSID 模式下也可能自动漫游到更强的 AP（本工具已按 WiFiManager README 的建议在测试期间设 `connectionmode=manual`；若仍频繁被弹回，把目标 AP 的信号环境调好，或改用"网关模式"的连通性检测思路）。
-- 信号弱太多的 AP（比如比当前 AP 弱 20 dB）可能根本锁不住——AutoConfig 会立刻弹回强 AP，这属于信号环境问题。
-- 校园网门户认证（NWUNET 是 Open + 网页门户）：换 AP 一般不用重新登录（会话按账号/MAC），但门户若绑 AP 则会掉线需重登。
-- 部分校园网控制器会做负载均衡/踢人，锁定 BSSID 不保证一直稳。
-- **快速评估只是估算**：用信标里的 BSS Load（终端数/信道利用率），不测真实速度；AP 没广播 BSS Load 时按 50% 估。要准确结果请用「完整测速」。
-- **恢复设置**：锁定某个 AP 后保持 `connectionmode=manual` + 网卡漫游积极性最低，**直到程序退出时自动恢复**；没锁定时测完/停止即恢复。如果程序被任务管理器强杀或崩溃，可能来不及恢复：手动执行 `netsh wlan set profileparameter name="SSID" connectionmode=auto`，并在设备管理器→网络适配器→网卡属性→高级→Roaming Aggressiveness 改回原来的值。
+- 测速会真实下载、上传数据，流量消耗取决于测速时长、网速与 AP 数量；按流量计费或有限额的网络请在运行前确认资费。
+- 测速过程中每切换一台 AP 都会断开并重新关联，网络会短暂中断。
+- 扫描、连接需要管理员权限；程序清单已声明 `requireAdministrator`，启动时会请求提权。
+- 锁定 AP 或测速期间，程序会临时把该 SSID 的配置改为手动连接、并把网卡「漫游积极性」调到最低有效值，以减小系统自动漫游的干扰；测完、停止或退出程序时自动恢复。程序被强制结束或异常退出时可能来不及恢复，此时可手动执行 `netsh wlan set profileparameter name="SSID" connectionmode=auto`，并将网卡属性中的 Roaming Aggressiveness 改回原值。
+- 系统自身的选网与漫游策略仍可能把连接切回信号更强的 AP；与最强 AP 信号差距过大的 AP 可能无法稳定关联，这类 AP 可用快速评估获得参考分。
 
 ## 构建
 
-环境：Windows 10/11 x64、.NET Framework 4.8（系统自带 `csc.exe`，**不需要装 .NET SDK**）。
+所需环境：Windows 10/11 x64 与 .NET Framework 4.8（系统自带 `csc.exe`，无需 .NET SDK）。
 
 ```bat
 build\build.cmd            :: 编译主程序 → dist\WiFiAutoSelect.exe
 build\build-installer.cmd  :: 编译安装包 → dist\WiFiAutoSelect-Setup-1.0.0.exe
 ```
 
-- 主程序：`src\WiFiAutoSelect.cs`（C# WinForms，单文件）+ `src\app.manifest`（requireAdministrator + PerMonitorV2）+ `src\app.ico`
-- 安装程序：`installer\Installer.cs`（内嵌主程序与 WiFiManager，装到 Program Files、创建桌面/开始菜单快捷方式、写卸载信息，支持 `--uninstall`）
-- 图标：`tools\make_icon.py`（Python + Pillow 生成多尺寸 ico）
-- 后端：`vendor\WiFiManager.exe`（[calanchenlins/WiFiManager](https://github.com/calanchenlins/WiFiManager)，MIT，负责 `scan -m bssid` 与 `connect -s SSID -b BSSID` 锁定）
+- 主程序：`src\WiFiAutoSelect.cs`（C# WinForms，单文件）+ `src\app.manifest` + `src\app.ico`
+- 安装程序：`installer\Installer.cs`，内嵌主程序与 WiFiManager，安装到 Program Files，创建桌面/开始菜单快捷方式，写入卸载信息，支持 `--uninstall`
+- 图标：`tools\make_icon.py`（Python + Pillow）
+- 后端：`vendor\WiFiManager.exe`（[calanchenlins/WiFiManager](https://github.com/calanchenlins/WiFiManager)，MIT），负责 BSSID 锁定连接；扫描由程序内置的 WLAN API 实现
 
-GitHub Actions 会自动构建并上传 `dist/` 产物（见 `.github/workflows/build.yml`）。
+GitHub Actions 在 push / PR 时自动构建并上传产物；推送 `v*` 标签时自动创建 Release 并附带安装包（见 `.github/workflows/build.yml`）。
 
 ## 项目结构
 
 ```
 WiFiAutoSelect/
-├─ src/            WiFiAutoSelect.cs, app.manifest, app.ico
-├─ vendor/         WiFiManager.exe (+ LICENSE 声明)
-├─ installer/      Installer.cs, installer.manifest
-├─ build/          build.cmd, build-installer.cmd
-├─ tools/          make_icon.py
-├─ docs/           screenshot.png, icon_512.png
-└─ .github/workflows/build.yml
+├─ src/
+│  ├─ WiFiAutoSelect.cs          主程序（C# WinForms）：扫描与 BSS Load 解析、两种评估方式、
+│  │                             延迟/下载/上传测速、评分排序、BSSID 锁定、托盘后台、
+│  │                             网络设置临时调整与恢复
+│  ├─ app.manifest               程序清单：requireAdministrator + PerMonitorV2 DPI 感知
+│  └─ app.ico                    应用图标（多尺寸）
+├─ installer/
+│  ├─ Installer.cs               安装/卸载程序：解出内嵌程序到 Program Files、创建桌面与
+│  │                             开始菜单快捷方式、写入卸载注册表项、安装完自动关闭
+│  └─ installer.manifest         安装程序清单：requireAdministrator
+├─ build/
+│  ├─ build.cmd                  编译主程序（.NET Framework csc）→ dist\WiFiAutoSelect.exe
+│  └─ build-installer.cmd        编译安装包（内嵌主程序与 WiFiManager）→ dist\WiFiAutoSelect-Setup-1.0.0.exe
+├─ vendor/
+│  ├─ WiFiManager.exe            后端：BSSID 锁定连接（calanchenlins/WiFiManager，MIT）
+│  └─ WiFiManager-LICENSE.txt    后端许可声明
+├─ tools/
+│  └─ make_icon.py               图标生成脚本（Python + Pillow）
+├─ docs/
+│  ├─ screenshot.png             界面截图
+│  └─ icon_512.png               图标预览
+├─ .github/workflows/build.yml   CI：构建、上传产物；v* 标签自动发布 Release
+├─ README.md                     说明文档
+├─ CHANGELOG.md                  更新记录
+├─ LICENSE                       MIT
+└─ .gitignore                    忽略构建产物（dist/ 等）
 ```
 
-## 致谢 / 第三方
+## 第三方
 
-- [WiFiManager](https://github.com/calanchenlins/WiFiManager)（MIT）：扫描 & BSSID 锁定连接，本项目的后端
-- Windows WLAN API（`wlanapi.dll`）读取当前连接
-- 图标为自制
+- [WiFiManager](https://github.com/calanchenlins/WiFiManager)（MIT）：BSSID 锁定连接
+- Windows WLAN API（`wlanapi.dll`）：扫描、BSS Load 读取、当前连接查询
+- 图标为本项目自制
 
 ## License
 

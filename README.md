@@ -1,6 +1,6 @@
-# WiFiAutoSelect
+# WiFiAPBench
 
-WiFiAutoSelect 是一个 Windows 桌面工具：在多个接入点共用同一 SSID 的无线网络里（校园网、企业网等），自动扫描该 SSID 下的全部 AP，逐个测量或估算它们的实际表现，按统一标准打分，选出当前最合适的一台并可将其锁定。
+WiFiAPBench 是一个 Windows 桌面工具：在多个接入点共用同一 SSID 的无线网络里（校园网、企业网等），自动扫描该 SSID 下的全部 AP，逐个测量或估算它们的实际表现，按统一标准打分，选出当前最合适的一台并可将其锁定。
 
 Windows 默认只按信号强度选 AP。同一 SSID 下各台 AP 的负载、干扰并不相同，信号最强的一台未必最快；本工具把"选哪台 AP"这件事变成一次可量化、可对比的实测。
 
@@ -47,7 +47,7 @@ Windows 默认只按信号强度选 AP。同一 SSID 下各台 AP 的负载、�
 
 ## 使用
 
-1. 在 Releases 页面下载 `WiFiAutoSelect-Setup-1.0.0.exe` 并运行（需要管理员权限，用于安装到 Program Files 与创建快捷方式）
+1. 在 Releases 页面下载 `WiFiAPBench-Setup-1.0.0.exe` 并运行（需要管理员权限，用于安装到 Program Files 与创建快捷方式）
 2. 从桌面快捷方式启动，程序同样以管理员权限运行（扫描与 WLAN 查询需要提权）
 3. 选择 SSID（默认选中 AP 数量最多的那个），选择评估方式，点「自动测速并选最佳 AP」
 4. 测完后程序自动连接并锁定最佳 AP；也可随时点击某行的「连接」单独连接，或「测试」只测这一台（不弹窗、不锁定、不改变最佳 AP 的结果）
@@ -75,11 +75,11 @@ Windows 默认只按信号强度选 AP。同一 SSID 下各台 AP 的负载、�
 所需环境：Windows 10/11 x64 与 .NET Framework 4.8（系统自带 `csc.exe`，无需 .NET SDK）。
 
 ```bat
-build\build.cmd            :: 编译主程序 → dist\WiFiAutoSelect.exe
-build\build-installer.cmd  :: 编译安装包 → dist\WiFiAutoSelect-Setup-1.0.0.exe
+build\build.cmd            :: 编译主程序 → dist\WiFiAPBench.exe
+build\build-installer.cmd  :: 编译安装包 → dist\WiFiAPBench-Setup-1.0.0.exe
 ```
 
-- 主程序：`src\WiFiAutoSelect.cs`（C# WinForms，单文件）+ `src\app.manifest` + `src\app.ico`
+- 主程序：`src\WiFiAPBench.cs`（C# WinForms，单文件）+ `src\app.manifest` + `src\app.ico`
 - 安装程序：`installer\Installer.cs`，内嵌主程序与 WiFiManager，安装到 Program Files，创建桌面/开始菜单快捷方式，写入卸载信息，支持 `--uninstall`
 - 图标：`tools\make_icon.py`（Python + Pillow）
 - 后端：`vendor\WiFiManager.exe`（[calanchenlins/WiFiManager](https://github.com/calanchenlins/WiFiManager)，MIT），负责 BSSID 锁定连接；扫描由程序内置的 WLAN API 实现
@@ -89,9 +89,9 @@ GitHub Actions 在 push / PR 时自动构建并上传产物；推送 `v*` 标签
 ## 项目结构
 
 ```
-WiFiAutoSelect/
+WiFiAPBench/
 ├─ src/
-│  ├─ WiFiAutoSelect.cs          主程序（C# WinForms）：扫描与 BSS Load 解析、两种评估方式、
+│  ├─ WiFiAPBench.cs          主程序（C# WinForms）：扫描与 BSS Load 解析、两种评估方式、
 │  │                             延迟/下载/上传测速、评分排序、BSSID 锁定、托盘后台、
 │  │                             网络设置临时调整与恢复
 │  ├─ app.manifest               程序清单：requireAdministrator + PerMonitorV2 DPI 感知
@@ -101,8 +101,8 @@ WiFiAutoSelect/
 │  │                             开始菜单快捷方式、写入卸载注册表项、安装完自动关闭
 │  └─ installer.manifest         安装程序清单：requireAdministrator
 ├─ build/
-│  ├─ build.cmd                  编译主程序（.NET Framework csc）→ dist\WiFiAutoSelect.exe
-│  └─ build-installer.cmd        编译安装包（内嵌主程序与 WiFiManager）→ dist\WiFiAutoSelect-Setup-1.0.0.exe
+│  ├─ build.cmd                  编译主程序（.NET Framework csc）→ dist\WiFiAPBench.exe
+│  └─ build-installer.cmd        编译安装包（内嵌主程序与 WiFiManager）→ dist\WiFiAPBench-Setup-1.0.0.exe
 ├─ vendor/
 │  ├─ WiFiManager.exe            后端：BSSID 锁定连接（calanchenlins/WiFiManager，MIT）
 │  └─ WiFiManager-LICENSE.txt    后端许可声明

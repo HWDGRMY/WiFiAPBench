@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成 WiFiAutoSelect 的图标（蓝青渐变圆角底 + 白色 Wi-Fi 波纹 + 金色星标）"""
+"""生成 WiFiAPBench 的图标（蓝青渐变圆角底 + 白色 Wi-Fi 波纹 + 金色星标）"""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -85,13 +85,13 @@ base.alpha_composite(border)
 # 外圈浅阴影（圆角外）
 # 缩回 1024
 out = base.resize((S, S), Image.LANCZOS)
-out.save(r"F:\PycharmProjects\WiFiAutoSelect\docs\icon_preview.png")
-out.resize((512, 512), Image.LANCZOS).save(r"F:\PycharmProjects\WiFiAutoSelect\docs\icon_512.png")
+out.save(r"F:\PycharmProjects\WiFiAPBench\docs\icon_preview.png")
+out.resize((512, 512), Image.LANCZOS).save(r"F:\PycharmProjects\WiFiAPBench\docs\icon_512.png")
 
 # 多尺寸 ICO
 ico_src = out.resize((256, 256), Image.LANCZOS)
 ico_src.save(
-    r"F:\PycharmProjects\WiFiAutoSelect\src\app.ico",
+    r"F:\PycharmProjects\WiFiAPBench\src\app.ico",
     format="ICO",
     sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (24, 24), (16, 16)],
 )

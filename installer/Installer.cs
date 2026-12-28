@@ -6,12 +6,12 @@ using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("WiFiAutoSelect Installer")]
-[assembly: System.Reflection.AssemblyProduct("WiFiAutoSelect")]
+[assembly: System.Reflection.AssemblyTitle("WiFiAPBench Installer")]
+[assembly: System.Reflection.AssemblyProduct("WiFiAPBench")]
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
 
-namespace WiFiAutoSelectInstaller
+namespace WiFiAPBenchInstaller
 {
     static class Program
     {
@@ -31,11 +31,11 @@ namespace WiFiAutoSelectInstaller
 
     static class Util
     {
-        public const string AppName = "WiFiAutoSelect";
-        public const string DisplayName = "WiFi AP 自动测速选优 (WiFiAutoSelect)";
+        public const string AppName = "WiFiAPBench";
+        public const string DisplayName = "WiFiAPBench";
         public const string Version = "1.0.0";
-        public const string ShortcutName = "WiFi AP 自动测速选优";
-        public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WiFiAutoSelect";
+        public const string ShortcutName = "WiFiAPBench";
+        public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WiFiAPBench";
         public static readonly string DefaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), AppName);
 
         public static string DesktopLnk
@@ -84,7 +84,7 @@ namespace WiFiAutoSelectInstaller
         {
             try
             {
-                foreach (Process p in Process.GetProcessesByName("WiFiAutoSelect"))
+                foreach (Process p in Process.GetProcessesByName("WiFiAPBench"))
                 {
                     try { p.Kill(); p.WaitForExit(2000); } catch { }
                 }
@@ -102,7 +102,7 @@ namespace WiFiAutoSelectInstaller
 
         public InstallForm()
         {
-            this.Text = "WiFiAutoSelect 安装程序";
+            this.Text = "WiFiAPBench 安装程序";
             this.Size = new Size(520, 300);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -111,7 +111,7 @@ namespace WiFiAutoSelectInstaller
             try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             Label lblTitle = new Label();
-            lblTitle.Text = "安装 WiFi AP 自动测速选优 (WiFiAutoSelect)";
+            lblTitle.Text = "安装 WiFiAPBench";
             lblTitle.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
             lblTitle.Location = new Point(16, 14);
             lblTitle.AutoSize = true;
@@ -207,11 +207,11 @@ namespace WiFiAutoSelectInstaller
                 Util.KillApp();
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
-                string appExe = Path.Combine(dir, "WiFiAutoSelect.exe");
+                string appExe = Path.Combine(dir, "WiFiAPBench.exe");
                 string wmExe = Path.Combine(dir, "WiFiManager.exe");
                 string unExe = Path.Combine(dir, "uninstall.exe");
 
-                Util.Extract("WiFiAutoSelect.exe", appExe);
+                Util.Extract("WiFiAPBench.exe", appExe);
                 Util.Extract("WiFiManager.exe", wmExe);
                 try
                 {
@@ -222,14 +222,14 @@ namespace WiFiAutoSelectInstaller
                 if (chkDesktop.Checked)
                 {
                     if (File.Exists(Util.DesktopLnk)) File.Delete(Util.DesktopLnk);
-                    Util.CreateShortcut(Util.DesktopLnk, appExe, dir, "WiFi AP 自动测速选优", appExe + ",0");
+                    Util.CreateShortcut(Util.DesktopLnk, appExe, dir, "WiFiAPBench", appExe + ",0");
                 }
 
                 try
                 {
                     if (!Directory.Exists(Util.StartMenuDir)) Directory.CreateDirectory(Util.StartMenuDir);
                     if (File.Exists(Util.StartMenuLnk)) File.Delete(Util.StartMenuLnk);
-                    Util.CreateShortcut(Util.StartMenuLnk, appExe, dir, "WiFi AP 自动测速选优", appExe + ",0");
+                    Util.CreateShortcut(Util.StartMenuLnk, appExe, dir, "WiFiAPBench", appExe + ",0");
                 }
                 catch { }
 
@@ -238,7 +238,7 @@ namespace WiFiAutoSelectInstaller
                 {
                     k.SetValue("DisplayName", Util.DisplayName);
                     k.SetValue("DisplayVersion", Util.Version);
-                    k.SetValue("Publisher", "WiFiAutoSelect");
+                    k.SetValue("Publisher", "WiFiAPBench");
                     k.SetValue("InstallLocation", dir);
                     k.SetValue("DisplayIcon", appExe + ",0");
                     k.SetValue("UninstallString", "\"" + unExe + "\" --uninstall");
@@ -278,7 +278,7 @@ namespace WiFiAutoSelectInstaller
     {
         public static void Run()
         {
-            if (MessageBox.Show("确定要卸载 WiFi AP 自动测速选优 (WiFiAutoSelect) 吗？", "卸载",
+            if (MessageBox.Show("确定要卸载 WiFiAPBench 吗？", "卸载",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
@@ -302,7 +302,7 @@ namespace WiFiAutoSelectInstaller
             }
             catch { }
 
-            MessageBox.Show("已卸载。", "WiFiAutoSelect", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("已卸载。", "WiFiAPBench", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

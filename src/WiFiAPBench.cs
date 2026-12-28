@@ -13,13 +13,13 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("WiFiAutoSelect")]
-[assembly: System.Reflection.AssemblyProduct("WiFiAutoSelect")]
-[assembly: System.Reflection.AssemblyDescription("WiFi AP 自动测速选优（基于 WiFiManager）")]
+[assembly: System.Reflection.AssemblyTitle("WiFiAPBench")]
+[assembly: System.Reflection.AssemblyProduct("WiFiAPBench")]
+[assembly: System.Reflection.AssemblyDescription("WiFiAPBench（基于 WiFiManager）")]
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
 
-namespace WiFiAutoSelect
+namespace WiFiAPBench
 {
     class Ap
     {
@@ -333,7 +333,7 @@ namespace WiFiAutoSelect
         {
             tray = new NotifyIcon();
             try { tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { tray.Icon = this.Icon; }
-            tray.Text = "WiFi AP 自动测速选优";
+            tray.Text = "WiFiAPBench";
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("显示主窗口", null, delegate { ShowFromTray(); });
             menu.Items.Add("退出程序（彻底关闭）", null, delegate { ExitApp(); });
@@ -363,7 +363,7 @@ namespace WiFiAutoSelect
         // ---------------- UI ----------------
         void BuildUi()
         {
-            this.Text = "WiFi AP 自动测速选优 v1.0  (基于 WiFiManager)";
+            this.Text = "WiFiAPBench v1.0  (基于 WiFiManager)";
             this.Size = new Size(1240, 800);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Font = new Font("Microsoft YaHei UI", 9F);
@@ -545,16 +545,16 @@ namespace WiFiAutoSelect
                 e.Cancel = true;
                 cancel = true;
                 DialogResult dr = MessageBox.Show(this,
-                    "是否让 WiFiAutoSelect 继续在后台运行？\n\n" +
+                    "是否让 WiFiAPBench 继续在后台运行？\n\n" +
                     "「是」：最小化到托盘，保持当前 AP 锁定\n" +
                     "「否」：退出程序（会恢复网卡默认设置）\n" +
                     "「取消」：不关闭",
-                    "WiFiAutoSelect", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                    "WiFiAPBench", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (dr == DialogResult.Yes)
                 {
                     this.Hide();
                     tray.Visible = true;
-                    tray.ShowBalloonTip(2500, "WiFiAutoSelect", "程序仍在后台运行（保持当前 AP）。双击托盘图标可打开，右键可退出。", ToolTipIcon.Info);
+                    tray.ShowBalloonTip(2500, "WiFiAPBench", "程序仍在后台运行（保持当前 AP）。双击托盘图标可打开，右键可退出。", ToolTipIcon.Info);
                 }
                 else if (dr == DialogResult.No)
                 {
@@ -1127,7 +1127,7 @@ namespace WiFiAutoSelect
                 req.Timeout = 15000;
                 req.ReadWriteTimeout = 8000;
                 req.AllowAutoRedirect = true;
-                req.UserAgent = "WiFiAutoSelect/1.0";
+                req.UserAgent = "WiFiAPBench/1.0";
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 using (Stream s = resp.GetResponseStream())
                 {
@@ -1162,7 +1162,7 @@ namespace WiFiAutoSelect
                 req.Method = "POST";
                 req.Timeout = 15000;
                 req.ReadWriteTimeout = 8000;
-                req.UserAgent = "WiFiAutoSelect/1.0";
+                req.UserAgent = "WiFiAPBench/1.0";
                 req.SendChunked = true;
                 req.ContentType = "application/octet-stream";
                 byte[] buf = new byte[262144];
